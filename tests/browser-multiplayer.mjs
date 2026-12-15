@@ -22,7 +22,8 @@ const errors = [];
 const makePage = async nick => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
-  page.on("pageerror", error => errors.push(nick + ": " + error.message));
+  page.on("pageerror", error => errors.push(nick + ": " + (error.stack || error.message)));
+  page.on("console", message => { if (message.type() === "error") errors.push(nick + " console: " + message.text()); });
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "load", timeout: 120000 });
   await page.waitForSelector("#mp-btn", { timeout: 20000 });
   await page.click("#mp-btn");
