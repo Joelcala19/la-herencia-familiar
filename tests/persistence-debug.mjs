@@ -12,7 +12,13 @@ ws.addEventListener("message", event => {
   console.log("welcome state constructor:", data.state?.constructor?.name);
   console.log("welcome revision:", data.revision);
   console.log("welcome state preview:", JSON.stringify(data.state).slice(0, 2500));
-  console.log("boards keys:", data.state?.boards && Object.keys(data.state.boards).length);
+  let once = data.state;
+  try { once = JSON.parse(once); } catch {}
+  let twice = once;
+  try { if (typeof twice === "string") twice = JSON.parse(twice); } catch {}
+  console.log("after one JSON.parse:", typeof once, once?.constructor?.name);
+  console.log("after two JSON.parse:", typeof twice, twice?.constructor?.name);
+  console.log("boards keys after parse:", twice?.boards && Object.keys(twice.boards).length);
   ws.close();
 });
 ws.addEventListener("error", () => { clearTimeout(timer); console.error("WebSocket error"); process.exit(1); });
