@@ -4599,7 +4599,9 @@ function start(load){
   S.plans=S.plans||{};S.fur=S.fur||[];S.obras=S.obras||[];while(S.ovens.length<5)S.ovens.push(null);rebuildBakery();syncBook();syncPuesto();syncPeriodico();
   S.apple=S.apple||{};sel=0;fishing=null;camFocus=null;spotDay=null;lastHour=null;customers=[];parts=[];spawnT=3;fade=0;fadeCb=null;initWalkers();guideWalker();moved=0;lastPos=null;shownStep='';running=true;modal=false;
   $('#title').style.display='none';$('#ui').style.display='block';hudKey='';hud();window.focus();
-  if(!sv)askName(true);
+  // En multijugador no bloqueamos la entrada con el cuadro del nombre:
+  // la partida empieza con el nombre predeterminado y se puede cambiar después.
+  if(!sv&&!MP.on)askName(true);
   if(blocked(P.x,P.y)){const sp=MAPS[cur].spawn;P.x=sp.x;P.y=sp.y;}
   mpGameStart();
 }
