@@ -19,6 +19,7 @@ await new Promise(resolve => server.listen(4173, "127.0.0.1", resolve));
 
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
 const errors = [];
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const makePage = async nick => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
@@ -102,6 +103,38 @@ try {
   await a.page.locator('[data-e="👋"]').click();
   await b.page.waitForFunction(() => Object.values(MP.emo).some(e => e?.k === "👋"), null, { timeout: 10000 });
 
+  // Simulate everyone leaving. A third player must be able to recover the saved room alone.
+  const expectedDay = beforeDay + 1;
+  await a.context.close();
+  await b.context.close();
+  await sleep(1200);
+
+  const c = await makePage("BotC");
+  await c.page.locator("#mpcode").fill(code);
+  await c.page.click("#mpjoin");
+  await c.page.waitForSelector("#mpnew", { timeout: 12000 });
+  await c.page.waitForFunction(() => MP.room?.hasSavedState?.() && !!MP.sharedState, null, { timeout: 10000 });
+  const restoredLobby = await c.page.evaluate(() => ({
+    players: document.querySelectorAll("#mppl .pc").length,
+    hasSavedState: MP.room.hasSavedState(),
+    revision: MP.sharedRev,
+    savedDay: MP.sharedState?.day
+  }));
+  if (restoredLobby.players !== 1 || !restoredLobby.hasSavedState || restoredLobby.savedDay !== expectedDay) {
+    throw new Error("La sala vacía no recuperó su partida: " + JSON.stringify(restoredLobby));
+  }
+  await c.page.click("#mpnew");
+  await c.page.waitForSelector("#czok", { timeout: 10000 });
+  await c.page.click("#czok");
+  await c.page.waitForSelector("#iskip", { timeout: 10000 });
+  await c.page.click("#iskip");
+  await c.page.waitForFunction(() =>
+    MP.inGame && Number(S.day) === expectedDay &&
+    document.querySelector("#ui")?.style.display !== "none"
+  , null, { timeout: 20000 });
+  const reconnectGameplay = await c.page.evaluate(() => ({ inGame: MP.inGame, day: S.day, revision: MP.sharedRev }));
+  await c.context.close();
+
   if (errors.length) throw new Error("Errores JavaScript del navegador: " + errors.join(" | "));
   console.log(JSON.stringify({
     result: "PASS",
@@ -110,11 +143,10 @@ try {
     gameplay: state,
     chat: "BotB recibió el mensaje de BotA",
     gesture: "BotB recibió el gesto de BotA",
+    reconnect: restoredLobby,
+    reconnectGameplay,
     browserErrors: errors.length
   }, null, 2));
-
-  await a.context.close();
-  await b.context.close();
 } catch (error) {
   console.error(JSON.stringify({ result: "FAIL", error: String(error), browserErrors: errors }, null, 2));
   process.exitCode = 1;
