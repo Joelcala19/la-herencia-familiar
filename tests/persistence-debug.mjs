@@ -16,3 +16,5 @@ ws.addEventListener("message", event => {
   ws.close();
 });
 ws.addEventListener("error", () => { clearTimeout(timer); console.error("WebSocket error"); process.exit(1); });
+
+// Diagnostic run trigger.
