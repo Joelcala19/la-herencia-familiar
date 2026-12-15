@@ -1,0 +1,23 @@
+name: Multiplayer post-deploy verification
+
+on:
+  push:
+    branches:
+      - multiplayer-verification
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check persisted state encoding
+        run: node tests/persistence-debug.mjs
+      - name: Run 20-player multiplayer test
+        run: node tests/multiplayer-smoke.mjs
