@@ -61,13 +61,29 @@ try {
     , null, { timeout: 20000 });
   }
 
+  for (const p of [a.page, b.page]) {
+    await p.waitForFunction(() =>
+      MP.inGame && MP.room?.connected() && mpOthers().length === 1 &&
+      Object.keys(MP.vis).length >= 1
+    , null, { timeout: 15000 });
+  }
+
+  // The host's world clock is authoritative and must update the other player.
+  const aIsHost = await a.page.evaluate(() => mpIsHost());
+  const hostPage = aIsHost ? a.page : b.page;
+  const guestPage = aIsHost ? b.page : a.page;
+  const beforeDay = await guestPage.evaluate(() => Number(S.day));
+  await hostPage.evaluate(() => { S.day = Number(S.day || 1) + 1; mpPublishWorld(S); });
+  await guestPage.waitForFunction(day => Number(S.day) === day + 1, beforeDay, { timeout: 15000 });
+
   const state = await Promise.all([a.page, b.page].map(p => p.evaluate(() => ({
     inGame: MP.inGame,
     connected: MP.room?.connected(),
     otherPlayers: mpOthers().length,
     visiblePlayers: Object.keys(MP.vis).length,
     hasSharedState: !!MP.sharedState,
-    revision: MP.sharedRev
+    revision: MP.sharedRev,
+    day: S.day
   }))));
   if (state.some(s => !s.inGame || !s.connected || s.otherPlayers !== 1 || s.visiblePlayers < 1)) {
     throw new Error("Los dos jugadores no se ven dentro del juego: " + JSON.stringify(state));
