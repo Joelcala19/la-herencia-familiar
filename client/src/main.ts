@@ -43,7 +43,7 @@ class BakeryScene extends Phaser.Scene {
     try {
       this.room = await this.client.joinOrCreate<SharedState>("village", {name:this.playerName});
       const room=this.room;
-      this.status.setText("Conectado · sala "+room.id);
+      this.status.setText("Conectado · sala "+room.roomId);
       this.cameras.main.setBounds(0,0,1600,1000);
       this.info.setText("¡Bienvenido al pueblo! Muévete con WASD o las flechas.");
       room.state.players.onAdd((p: PlayerState, id: string) => { this.addPlayer(id,p); if(id===room.sessionId) this.cameras.main.startFollow(this.sprites.get(id)!, true, 0.12, 0.12); });
