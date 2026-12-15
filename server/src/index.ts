@@ -32,7 +32,7 @@ class VillageRoom extends Room<VillageState> {
   onLeave(client:any) { this.state.players.delete(client.sessionId); }
 }
 const port=Number(process.env.PORT||2567);
-const httpServer=createServer();
+const httpServer=createServer((req,res)=>{\n  if(req.url==="/health"){res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({ok:true,service:"la-herencia-familiar-colyseus"}));return;}\n  res.writeHead(200,{"content-type":"text/plain"});res.end("La herencia familiar · Colyseus");\n});
 const gameServer=new Server({transport:new WebSocketTransport({server:httpServer})});
 gameServer.define("village",VillageRoom).filterBy(["region"]);
 httpServer.listen(port,()=>console.log("Colyseus La herencia familiar listening on "+port));
