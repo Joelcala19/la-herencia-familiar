@@ -7,7 +7,7 @@ type SharedState = { players: any };
 const SERVER_URL = import.meta.env.VITE_COLYSEUS_URL || "ws://localhost:2567";
 class BakeryScene extends Phaser.Scene {
   private client = new Client(SERVER_URL);
-  private room: Room<SharedState> | null = null;
+  private room: Room<any> | null = null;
   private sprites = new Map<string, Phaser.GameObjects.Container>();
   private status!: Phaser.GameObjects.Text;
   private info!: Phaser.GameObjects.Text;
