@@ -128,10 +128,10 @@ try {
   await c.page.click("#czok");
   await c.page.waitForSelector("#iskip", { timeout: 10000 });
   await c.page.click("#iskip");
-  await c.page.waitForFunction(() =>
-    MP.inGame && Number(S.day) === expectedDay &&
+  await c.page.waitForFunction(day =>
+    MP.inGame && Number(S.day) === day &&
     document.querySelector("#ui")?.style.display !== "none"
-  , null, { timeout: 20000 });
+  , expectedDay, { timeout: 20000 });
   const reconnectGameplay = await c.page.evaluate(() => ({ inGame: MP.inGame, day: S.day, revision: MP.sharedRev }));
   await c.context.close();
 
