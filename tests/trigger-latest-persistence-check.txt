@@ -1,0 +1,1 @@
+Trigger latest persistence verification after the server fix.
