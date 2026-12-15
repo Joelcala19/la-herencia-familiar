@@ -1,0 +1,26 @@
+name: Browser multiplayer verification
+
+on:
+  push:
+    branches:
+      - multiplayer-verification
+
+permissions:
+  contents: read
+
+jobs:
+  browser-two-player:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Test corrected game in two real browser contexts
+        run: node tests/browser-multiplayer.mjs
