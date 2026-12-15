@@ -12,6 +12,7 @@ function connect(nick, timeoutMs = 12000) {
     url.searchParams.set("nick", nick);
     const ws = new WebSocket(url);
     const messages = [];
+    const localState = { boards: {} };
     let settled = false;
     const timer = setTimeout(() => {
       if (settled) return;
@@ -24,13 +25,17 @@ function connect(nick, timeoutMs = 12000) {
       let data;
       try { data = JSON.parse(event.data); } catch { return; }
       messages.push(data);
+      if (data.t === "welcome") {
+        localState.boards = structuredClone(data.state?.boards || {});
+      }
       if (data.t === "state" || data.t === "state:ack") {
+        if (data.state?.boards) localState.boards = structuredClone(data.state.boards);
         ws.send(JSON.stringify({ t: "state:seen", revision: data.revision || 0 }));
       }
       if (data.t === "welcome" && !settled) {
         settled = true;
         clearTimeout(timer);
-        resolve({ ws, nick, id: data.id, messages, welcome: data });
+        resolve({ ws, nick, id: data.id, messages, welcome: data, localState });
       }
     });
     ws.addEventListener("error", () => {
@@ -95,9 +100,11 @@ try {
   // 20 cambios simultáneos independientes en el estado compartido.
   opened.forEach((c, i) => {
     const key = "ci_" + i;
+    const fullBoards = { ...c.localState.boards, [key]: { owner: i, marker: room + "_" + i } };
+    c.localState.boards = fullBoards;
     c.ws.send(JSON.stringify({
       t: "state:set",
-      state: { boards: { [key]: { owner: i, marker: room + "_" + i } } }
+      state: { boards: fullBoards }
     }));
   });
   await waitFor(
