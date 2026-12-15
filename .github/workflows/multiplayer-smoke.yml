@@ -19,5 +19,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Diagnose previous persistence test
+        run: node tests/persistence-debug.mjs
       - name: Test real Railway multiplayer server
         run: node tests/multiplayer-smoke.mjs
