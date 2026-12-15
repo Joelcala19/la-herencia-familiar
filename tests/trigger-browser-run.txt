@@ -1,0 +1,1 @@
+Trigger browser-level verification of the corrected candidate.
