@@ -1,0 +1,1 @@
+Run browser debug after capturing page error stack.
