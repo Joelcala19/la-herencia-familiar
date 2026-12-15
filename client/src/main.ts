@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { Client, Room } from "colyseus.js";
 
 type PlayerState = { x: number; y: number; name: string; color: string };
-type SharedState = { players: Map<string, PlayerState> };
+type SharedState = { players: any };
 
 const SERVER_URL = import.meta.env.VITE_COLYSEUS_URL || "ws://localhost:2567";
 class BakeryScene extends Phaser.Scene {
@@ -13,7 +13,8 @@ class BakeryScene extends Phaser.Scene {
   private info!: Phaser.GameObjects.Text;
   private controls!: Phaser.GameObjects.Text;
   private playerName = "Panadero";
-  private moving = false;
+  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  private lastMoveAt = 0;
   constructor() { super("Bakery"); }
   create() {
     const { width, height } = this.scale;
@@ -30,6 +31,7 @@ class BakeryScene extends Phaser.Scene {
     this.status=this.add.text(20, height-28, "Desconectado", {fontFamily:"monospace",fontSize:"14px",color:"#ffffff"}).setScrollFactor(0);
     this.info=this.add.text(width/2, height/2+150, "Conecta con una sala para entrar al pueblo", {fontFamily:"monospace",fontSize:"16px",color:"#30251b",backgroundColor:"#fff4d6",padding:{x:12,y:8}}).setOrigin(.5);
     this.controls=this.add.text(width-18,height-24,"WASD / FLECHAS para moverte",{fontFamily:"monospace",fontSize:"13px",color:"#fff4d6"}).setOrigin(1,.5).setScrollFactor(0);
+    this.keys = this.input.keyboard!.addKeys("W,A,S,D,UP,DOWN,LEFT,RIGHT") as Record<string, Phaser.Input.Keyboard.Key>;
     this.input.keyboard?.on("keydown", (e: KeyboardEvent) => { if(e.key==="Enter" && !this.room) void this.joinRoom(); });
     this.add.text(20,70,"Pulsa ENTRAR para jugar",{fontFamily:"monospace",fontSize:"15px",color:"#30251b"}).setScrollFactor(0);
     this.input.keyboard?.on("keydown", (e: KeyboardEvent) => { if(e.key==="Escape") void this.leaveRoom(); });
@@ -42,8 +44,9 @@ class BakeryScene extends Phaser.Scene {
       this.room = await this.client.joinOrCreate<SharedState>("village", {name:this.playerName});
       const room=this.room;
       this.status.setText("Conectado · sala "+room.id);
+      this.cameras.main.setBounds(0,0,1600,1000);
       this.info.setText("¡Bienvenido al pueblo! Muévete con WASD o las flechas.");
-      room.state.players.onAdd((p: PlayerState, id: string) => this.addPlayer(id,p));
+      room.state.players.onAdd((p: PlayerState, id: string) => { this.addPlayer(id,p); if(id===room.sessionId) this.cameras.main.startFollow(this.sprites.get(id)!, true, 0.12, 0.12); });
       room.state.players.onRemove((_p: PlayerState,id:string)=>{this.sprites.get(id)?.destroy();this.sprites.delete(id);});
       room.state.players.onChange((p: PlayerState, id: string)=>this.updatePlayer(id,p));
       room.onLeave(()=>{this.room=null;this.status.setText("Desconectado");this.info.setText("Te has desconectado. Pulsa ENTRAR.");});
@@ -63,12 +66,11 @@ class BakeryScene extends Phaser.Scene {
   }
   update() {
     if(!this.room) return;
-    const keys=this.input.keyboard;
-    if(!keys) return;
-    const k=keys.addKeys("W,A,S,D,UP,DOWN,LEFT,RIGHT") as Record<string,Phaser.Input.Keyboard.Key>;
+    const k=this.keys;
     const dx=(k.D.isDown||k.RIGHT.isDown?1:0)-(k.A.isDown||k.LEFT.isDown?1:0);
     const dy=(k.S.isDown||k.DOWN.isDown?1:0)-(k.W.isDown||k.UP.isDown?1:0);
-    if(dx||dy) {this.room.send("move",{dx,dy});}
+    const now=this.time.now;
+    if((dx||dy) && now-this.lastMoveAt>=50) {this.room.send("move",{dx,dy});this.lastMoveAt=now;}
   }
   async leaveRoom() { if(this.room) {await this.room.leave();this.room=null;} }
 }
