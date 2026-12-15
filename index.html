@@ -997,7 +997,8 @@ function buildWorld(){
   road(82,22,2,22);road(112,22,2,22);road(82,33,50,2);road(24,78,16,2);road(43,78,60,2);road(100,46,2,32);road(112,70,23,2);road(101,70,12,2);
   rect(m,52,17,28,13,'e');rect(m,102,35,9,8,'e');rect(m,123,36,8,8,'e'); // plazas
   rect(m,7,24,15,11,'f'); // huerto
-  // edificios  const house=(x,y,w,spr,extra)=>add(m,Object.assign({t:'casa',x,y,w,h:5,spr,door:{x:x+(w>>1),y:y+4}},extra));
+  // edificios
+  const house=(x,y,w,spr,extra)=>add(m,Object.assign({t:'casa',x,y,w,h:5,spr,door:{x:x+(w>>1),y:y+4}},extra));
   house(20,14,7,'edificio_panaderia',{shop:'panaderia'});
   house(55,12,6,'edificio_tienda',{shop:'tienda'});
   house(66,12,5,'casa_azul',{who:'carmen'});house(74,12,5,'casa_morada',{who:'lucia'});
@@ -1929,14 +1930,13 @@ let MG=null;
 const mgStop=()=>{if(MG){cancelAnimationFrame(MG.raf);document.removeEventListener('keydown',MG.key,true);MG=null;}};
 function mgBoot(title,hint,btn,skipLabel,draw,press,opt={}){
   mgStop();
-  openModal(`<div class="cas"><h2>${title}</h2><p class="msg" id="mgmsg">${hint}</p><canvas id="mg" width="320" height="170" class="mgc"></canvas><div class="rows"><button id="mgact">${btn}</button></div><button class="close">${skipLabel}</button></div>`);
+  openModal(`<div class="cas"><h2>${title}</h2><p class="msg" id="mgmsg">${hint}</p><canvas id="mg" width="320" height="170" class="mgc"></canvas><button class="close">${skipLabel}</button></div>`);
   const cvs=$('#mg'),c=cvs.getContext('2d');c.imageSmoothingEnabled=false;
   const g={t:0,done:false,msg:t=>{const m=$('#mgmsg');if(m)m.innerHTML=t;},c,cvs};
-  g.key=e=>{if(e.key.toLowerCase()=='e'&&!e.repeat&&modal&&MG===g){e.preventDefault();e.stopPropagation();doPress();}};
+  g.key=e=>{if((e.key.toLowerCase()=='e'||e.key==' ')&&!e.repeat&&modal&&MG===g){e.preventDefault();e.stopPropagation();doPress();}};
   const doPress=()=>{if(g.done||g.freeze>0)return;press(g);if(!g.done){g.freeze=.3;const b=$('#mgact');if(b)b.style.opacity='.5';}};
   document.addEventListener('keydown',g.key,true);MG=g;
-  $('#mgact').onclick=doPress;
-  cvs.addEventListener('pointerdown',e=>{e.preventDefault();doPress();});
+  $('#modal .cas').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();doPress();});
   let last=performance.now();
   const loop=now=>{if(MG!==g)return;if(!modal||!$('#mg')){mgStop();return;}const dt=Math.min(.05,(now-last)/1000);last=now;if(g.freeze>0){g.freeze-=dt;if(g.freeze<=0){g.freeze=0;const b=$('#mgact');if(b)b.style.opacity='';}}else g.t+=dt;draw(g,dt);g.raf=requestAnimationFrame(loop);};
   g.raf=requestAnimationFrame(loop);
@@ -1947,7 +1947,7 @@ const mgFinish=(g,cb,val,delay=1300)=>{g.done=true;setTimeout(()=>{if(MG!==g&&!g
 function kneadGame(r,done){
   if(!miniOn()){done(5);return;}
   const speed=(.7+Math.min(.9,RECIPES[r].sales/70))*mgSpeed(),N=5;let n=0,score=0,sq=0,puffs=[],flash=null;
-  const g=mgBoot('Amasar: '+ITEMS[r].n,'Pulsa <b>¡Amasar!</b> (clic, Espacio o E) cuando la marca esté en la <b style="color:#2f8a4a">zona verde</b>. 5 golpes. Si lo clavas todo, sale masa extra.','¡Amasar!','Saltar minijuego',
+  const g=mgBoot('Amasar: '+ITEMS[r].n,'Pulsa <b>E</b> o haz clic cuando la marca esté en la <b style="color:#2f8a4a">zona verde</b>. 5 golpes. Si lo clavas todo, sale masa extra.','¡Amasar!','Saltar minijuego',
     (g,dt)=>{const c=g.c;c.clearRect(0,0,320,170);c.fillStyle='#8a5a30';c.fillRect(0,0,320,170);for(let y=0;y<170;y+=10){c.fillStyle=y%20?'#7a4c28':'#946036';c.fillRect(0,y,320,5);}
       c.fillStyle='#b47a44';c.fillRect(0,100,320,70);c.fillStyle='#d49a5c';c.fillRect(0,100,320,3);
       sq=Math.max(0,sq-dt*2.6);const sy=1-sq*.34,sx=1+sq*.22;
@@ -1969,7 +1969,7 @@ function kneadGame(r,done){
 function cutGame(b,done){
   if(!miniOn()){done(4);return;}
   const img=itemImg(b.id,32),X0=64,W=192,marks=[.25,.5,.75].map(f=>X0+W*f),cuts=[];let score=0,flash=null,pos=X0;
-  const g=mgBoot('Cortar: '+ITEMS[b.id].n,'Pulsa <b>¡Cortar!</b> (clic, Espacio o E) cuando el cuchillo pase por las <b style="color:#c0302e">marcas rojas</b>. 3 cortes. Con cortes de maestro sale una pieza extra.','¡Cortar!','Saltar minijuego',
+  const g=mgBoot('Cortar: '+ITEMS[b.id].n,'Pulsa <b>E</b> o haz clic cuando el cuchillo pase por las <b style="color:#c0302e">marcas rojas</b>. 3 cortes. Con cortes de maestro sale una pieza extra.','¡Cortar!','Saltar minijuego',
     (g,dt)=>{const c=g.c;c.clearRect(0,0,320,170);c.fillStyle='#c9a46a';c.fillRect(0,0,320,170);for(let y=0;y<170;y+=14){c.fillStyle=y%28?'#bd9760':'#d3b07a';c.fillRect(0,y,320,7);}
       c.fillStyle='#00000035';c.beginPath();c.ellipse(160,128,104,10,0,0,7);c.fill();
       const xs=[X0,...cuts.map(k=>k.x).sort((a,b)=>a-b),X0+W];for(let i=0;i<xs.length-1;i++){const a=xs[i],bb=xs[i+1],off=(i-(xs.length-2)/2)*Math.min(6,cuts.length*2);c.drawImage(img,(a-X0)/W*32,0,(bb-a)/W*32,32,Math.round(a+off),44,Math.round(bb-a),96);}
@@ -3679,7 +3679,7 @@ function puestoUse(){const c=S.puestoCash||0;
 function decorGame(done){
   if(!miniOn()){done(0);return;}
   const N=3;let n=0,score=0,flash=null,spots=[];
-  const g=mgBoot('Adornar la tarta','Pulsa <b>¡Adornar!</b> (clic, Espacio o E) cuando el adorno pase por el <b style="color:#2f8a4a">círculo verde</b> del centro. 3 adornos. Una buena tarta puntúa más ante el jurado.','¡Adornar!','Saltar minijuego',
+  const g=mgBoot('Adornar la tarta','Pulsa <b>E</b> o haz clic cuando el adorno pase por el <b style="color:#2f8a4a">círculo verde</b> del centro. 3 adornos. Una buena tarta puntúa más ante el jurado.','¡Adornar!','Saltar minijuego',
    (g,dt)=>{const c=g.c;c.clearRect(0,0,320,170);c.fillStyle='#f4e6c8';c.fillRect(0,0,320,170);for(let y=0;y<170;y+=12){c.fillStyle=y%24?'#ecd9b4':'#f8ecd4';c.fillRect(0,y,320,6);}
     c.fillStyle='#00000030';c.beginPath();c.ellipse(160,108,92,16,0,0,7);c.fill();c.fillStyle='#d49a5c';c.beginPath();c.ellipse(160,96,88,30,0,0,7);c.fill();c.fillStyle='#fff3e0';c.beginPath();c.ellipse(160,86,88,28,0,0,7);c.fill();c.fillStyle='#fffaf0';c.beginPath();c.ellipse(160,84,70,20,0,0,7);c.fill();
     for(const s of spots){c.fillStyle=s.c;c.beginPath();c.arc(s.x,s.y,5,0,7);c.fill();c.fillStyle='#ffffff90';c.fillRect(s.x-2,s.y-2,2,2);}
