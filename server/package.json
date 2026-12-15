@@ -1,0 +1,21 @@
+{
+  "name": "@la-herencia/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "test:bots": "tsx src/bots.ts"
+  },
+  "dependencies": {
+    "@colyseus/schema": "^3.0.60",
+    "@colyseus/ws-transport": "^0.16.5",
+    "colyseus": "^0.16.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
