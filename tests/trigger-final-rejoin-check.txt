@@ -1,0 +1,1 @@
+Run final saved-room reconnect test with corrected predicate.
