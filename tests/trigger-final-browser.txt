@@ -1,0 +1,1 @@
+Run the corrected two-player browser integration test.
