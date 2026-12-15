@@ -145,7 +145,7 @@ const TILE_STYLE = '16-bit pixel art seamless tileable ground texture, strict to
 const CHAR_STYLE = 'full body chibi villager, front view, standing, big head small body';
 
 function mk(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
-function R(g,c,x,y,w,h){g.fillStyle=c;g.fillRect(x|0,y|0,w|0,h|0);}
+function R(g,c,x,y,w,h){if(!g||typeof g.fillRect!=='function'){console.error('BAD_CANVAS_CONTEXT',{type:typeof g,ctor:g&&g.constructor&&g.constructor.name,tag:g&&g.tagName,keys:g&&Object.keys(g).slice(0,20)});throw new Error('invalid canvas context');}g.fillStyle=c;g.fillRect(x|0,y|0,w|0,h|0);}
 function E(g,c,cx,cy,rx,ry){g.fillStyle=c;for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/((ry+.4)*(ry+.4)))));g.fillRect(Math.round(cx-w),Math.round(cy+y),w*2,1);}}
 function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
 function speck(g,cols,n,w,h,seed,sw=1,sh=1){const r=rng(seed);for(let i=0;i<n;i++)R(g,cols[(r()*cols.length)|0],r()*(w-sw+1),r()*(h-sh+1),sw,sh);}
