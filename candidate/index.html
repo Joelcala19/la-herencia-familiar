@@ -4165,6 +4165,7 @@ function shoeRows(who){
       presence:async patch=>{for(const k in patch){if(patch[k]===null)delete mine[k];else mine[k]=patch[k];}send({t:'presence',data:patch});},
       setState:async state=>{send({t:'state:set',state});},
       onState:h=>{hs.push(h);if(initialState)try{h(initialState,initialRevision);}catch(e){}return()=>{hs=hs.filter(x=>x!==h);};},
+      hasSavedState:()=>!!initialState,
       peers:()=>snap,
       onPeers:(h,err)=>{hp.push(h);if(err)hErr.push(err);setTimeout(()=>{if(hp.includes(h))h({peers:snap,joined:snap,updated:[],left:[]});},0);return()=>{hp=hp.filter(x=>x!==h);hErr=hErr.filter(x=>x!==err);};},
       connected:()=>connected,
@@ -4436,8 +4437,9 @@ function mpRenderMenu(){
     const code=$('#mpcode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4){err('Escribe el código de la sala (5 letras o números).');return;}
     err('Buscando la sala…');busy(true);const nick=getNick();
     try{await mpConnect(code,nick);
-      let t=0;while(t<3600&&!mpOthers().length){await new Promise(r=>setTimeout(r,200));t+=200;}
-      if(!mpOthers().length){await mpLeave();busy(false);err('No encuentro esa sala. Revisa el código y que tu amigo siga conectado.');return;}
+      const hasSaved=()=>!!(MP.room&&MP.room.hasSavedState&&MP.room.hasSavedState());
+      let t=0;while(t<3600&&!mpOthers().length&&!hasSaved()){await new Promise(r=>setTimeout(r,200));t+=200;}
+      if(!mpOthers().length&&!hasSaved()){await mpLeave();busy(false);err('No encuentro esa sala. Revisa el código y que tu amigo siga conectado.');return;}
       busy(false);mpShow('lobby');}catch(e){busy(false);if(MP.on)await mpLeave();err(msg(e));}};
   $('#mpback').onclick=mpHide;
   if(!running)$('#mpnick').focus();
